@@ -63,3 +63,14 @@ SELECT granted_year,
 FROM mart.loan_base
 GROUP BY granted_year
 ORDER BY granted_year;
+
+
+\echo '7. Default rate by owner gender (fairness check - not used as a risk signal)'
+SELECT owner_gender,
+       count(*) AS loans,
+       count(*) FILTER (WHERE is_default) AS defaults,
+       round(100.0 * avg(is_default::int), 1) AS default_rate_pct,
+       round(100 * mart.wilson_low(count(*) FILTER (WHERE is_default), count(*)), 1)  AS ci_low_pct,
+       round(100 * mart.wilson_high(count(*) FILTER (WHERE is_default), count(*)), 1) AS ci_high_pct
+FROM mart.loan_base
+GROUP BY owner_gender;
