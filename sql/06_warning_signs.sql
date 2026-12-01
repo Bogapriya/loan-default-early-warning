@@ -1,0 +1,28 @@
+-- Week 2: pre-loan warning signs.
+-- Rule: use ONLY transactions before the loan date (the bank cannot see the future).
+
+\echo 'Warning sign 1: lowest balance in the 90 days before the loan'
+WITH f AS (
+    SELECT l.loan_id, l.is_default, min(t.balance) AS min_balance_90d
+    FROM mart.loan_base l
+    JOIN staging.transactions t
+      ON  t.account_id = l.account_id
+      AND t.trans_date <  l.granted_date
+      AND t.trans_date >= l.granted_date - 90
+    GROUP BY l.loan_id, l.is_default
+),
+q AS (
+    SELECT *, ntile(4) OVER (ORDER BY min_balance_90d) AS balance_quartile
+    FROM f
+)
+SELECT balance_quartile,
+       min(min_balance_90d)::int AS from_balance,
+       max(min_balance_90d)::int AS to_balance,
+       count(*) AS loans,
+       count(*) FILTER (WHERE is_default) AS defaults,
+       round(100.0 * avg(is_default::int), 1) AS default_rate_pct,
+       round(100 * mart.wilson_low(count(*) FILTER (WHERE is_default), count(*)), 1)  AS ci_low_pct,
+       round(100 * mart.wilson_high(count(*) FILTER (WHERE is_default), count(*)), 1) AS ci_high_pct
+FROM q
+GROUP BY balance_quartile
+ORDER BY balance_quartile;
