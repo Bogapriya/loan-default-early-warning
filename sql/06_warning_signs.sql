@@ -48,3 +48,43 @@ SELECT ever_negative,
 FROM f
 GROUP BY ever_negative
 ORDER BY ever_negative;
+
+
+
+\echo 'Warning sign 3: penalty interest before the loan'
+WITH f AS (
+    SELECT l.loan_id, l.is_default,
+           count(*) FILTER (WHERE t.purpose = 'penalty_interest') > 0 AS ever_penalised
+    FROM mart.loan_base l
+    JOIN staging.transactions t
+      ON t.account_id = l.account_id
+     AND t.trans_date < l.granted_date
+    GROUP BY l.loan_id, l.is_default
+)
+SELECT ever_penalised,
+       count(*) AS loans,
+       count(*) FILTER (WHERE is_default) AS defaults,
+       round(100.0 * avg(is_default::int), 1) AS default_rate_pct,
+       round(100 * mart.wilson_low(count(*) FILTER (WHERE is_default), count(*)), 1)  AS ci_low_pct,
+       round(100 * mart.wilson_high(count(*) FILTER (WHERE is_default), count(*)), 1) AS ci_high_pct
+FROM f
+GROUP BY ever_penalised
+ORDER BY ever_penalised;
+
+\echo 'Overlap check: penalty interest vs negative balance (is sign 3 new information?)'
+WITH f AS (
+    SELECT l.loan_id, l.is_default,
+           min(t.balance) < 0 AS ever_negative,
+           count(*) FILTER (WHERE t.purpose = 'penalty_interest') > 0 AS ever_penalised
+    FROM mart.loan_base l
+    JOIN staging.transactions t
+      ON t.account_id = l.account_id
+     AND t.trans_date < l.granted_date
+    GROUP BY l.loan_id, l.is_default
+)
+SELECT ever_negative, ever_penalised,
+       count(*) AS loans,
+       count(*) FILTER (WHERE is_default) AS defaults
+FROM f
+GROUP BY ever_negative, ever_penalised
+ORDER BY ever_negative, ever_penalised;
