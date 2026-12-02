@@ -26,3 +26,25 @@ SELECT balance_quartile,
 FROM q
 GROUP BY balance_quartile
 ORDER BY balance_quartile;
+
+
+
+\echo 'Warning sign 2: balance went negative at any time before the loan'
+WITH f AS (
+    SELECT l.loan_id, l.is_default,
+           min(t.balance) < 0 AS ever_negative
+    FROM mart.loan_base l
+    JOIN staging.transactions t
+      ON t.account_id = l.account_id
+     AND t.trans_date < l.granted_date
+    GROUP BY l.loan_id, l.is_default
+)
+SELECT ever_negative,
+       count(*) AS loans,
+       count(*) FILTER (WHERE is_default) AS defaults,
+       round(100.0 * avg(is_default::int), 1) AS default_rate_pct,
+       round(100 * mart.wilson_low(count(*) FILTER (WHERE is_default), count(*)), 1)  AS ci_low_pct,
+       round(100 * mart.wilson_high(count(*) FILTER (WHERE is_default), count(*)), 1) AS ci_high_pct
+FROM f
+GROUP BY ever_negative
+ORDER BY ever_negative;
