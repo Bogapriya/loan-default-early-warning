@@ -7,6 +7,10 @@
 
 > 🚧 **Status: in progress.** Weeks 1–2 (data pipeline and pre-loan warning signs) are complete. See the [roadmap](#roadmap).
 
+
+![Power BI dashboard: overview page](docs/images/dashboard_overview.png)
+
+
 ## Headline result
 I combined three independent pre-loan warning signs into a simple **0–3 early-warning score**:
 
