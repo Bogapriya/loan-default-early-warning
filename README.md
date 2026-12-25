@@ -87,4 +87,4 @@ psql -U postgres -d berka -f sql/08_validation.sql
 - The currency is not stated in the source documentation, so amounts are unlabelled.
 
 ---
-Bogapriya Muralikannan · [LinkedIn](https://www.linkedin.com/in/boga-priya-96008hb)
+Bogapriya Muralikannan · [LinkedIn][https://www.linkedin.com/in/bogapriya/]
